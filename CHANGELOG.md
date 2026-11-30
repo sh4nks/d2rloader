@@ -2,6 +2,52 @@
 
 Here you can see the full list of changes between each release.
 
+## Version 2.0.0
+
+Released November 30th, 2026
+
+D2RLoader has been rewritten in C++ with Qt+Kirigami.
+
+The first start imports the settings and accounts of D2RLoader 1.x. The old account settings are renamed to ``accounts.json.bak``.
+
+### Added
+
+- Launch Sequences - start a group of accounts with one click. The accounts are started one after another with a configurable (and optionally randomized) delay.
+- linux: Add option ``Launch in Parallel`` to start all accounts of a Launch Sequence at once
+- Loot Filters - keep a library of loot filters (``.fltr``) and choose one for each account. The filter is given to all characters of the account before the game starts.
+- Command line: start accounts with ``--launch`` and Launch Sequences with ``--sequence``. ``--minimized`` starts D2RLoader hidden in the system tray or minimized. If D2RLoader is running already, it takes over the launch.
+- Add ``--config-dir`` to start D2RLoader with the settings, accounts, game settings and loot filters of another folder
+- Add option ``Close to System Tray`` to keep D2RLoader running in the system tray
+- Desktop notifications when the Terror Zone changes and when the Diablo Clone progress rises above a configurable threshold
+- The TZ/DC infos can be refreshed automatically in a configurable interval
+- The Diablo Clone tab can show more than one game mode
+- Add option ``Window Title`` to change the title of the game windows. ``{name}``, ``{region}`` and ``{server}`` are replaced by the account's name, region and server. An account can have a title of its own.
+- Add option in ``Account Settings -> Environment Variables`` to set environment variables for this account
+- The token field of an account accepts the whole Battle.net login URL and takes the token out of it
+- The info panel (TZ/DC/Log) and the menu bar can be hidden
+- linux: Add option ``Remember Window Position`` to put the game window of an account back where it was (KDE Plasma only)
+- linux: Add option ``Skip Intro`` to skip the intro videos (KDE Plasma only)
+- linux: Flatpak with UMU-Launcher bundled
+- linux: The AppImage can update itself (needs ``appimageupdatetool`` or [appimage-integrator](https://github.com/sh4nks/appimage-integrator))
+- linux: Show an info while the WINEPREFIX is created or ``umu-run`` updates its environment
+- windows: Installer which needs no administrator rights
+- windows: Auto updater
+
+### Changed
+
+- windows: ``handle.exe`` and administrator rights are not needed anymore
+- windows: The configuration files are stored in ``%LOCALAPPDATA%\d2rloader`` instead of ``%APPDATA%\d2rloader``
+- linux: ``wmctrl`` is not needed anymore
+- The application settings are stored in ``d2rloaderrc`` instead of ``settings.json``
+
+### Removed
+
+- Plugin API
+- Region China
+
+**Full Changelog**: [v1.7.1...v2.0.0](https://github.com/sh4nks/d2rloader/compare/v1.7.1...v2.0.0)
+
+
 ## Version 1.7.1
 
 Released October 30th, 2026

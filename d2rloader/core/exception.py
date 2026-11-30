@@ -1,2 +1,0 @@
-class ProcessingError(Exception):
-    pass
