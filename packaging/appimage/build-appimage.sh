@@ -23,6 +23,13 @@ cmake --build "$work/build"
 rm -rf "$appdir"
 DESTDIR=$appdir cmake --install "$work/build"
 
+# linuxdeploy links the SVG as the AppDir-root icon, and appimagetool only
+# derives .DirIcon from a PNG there, so file managers and the AppImage catalog
+# would find none.
+dir_icon=usr/share/icons/hicolor/256x256/apps/com.someblocks.d2rloader.png
+[[ -f $appdir/$dir_icon ]]
+ln -s "$dir_icon" "$appdir/.DirIcon"
+
 # Loaded by name at runtime, so linuxdeploy-plugin-qt does not find them.
 runtime_plugins=(
     kf6/kirigami/platform/org.kde.desktop.so
