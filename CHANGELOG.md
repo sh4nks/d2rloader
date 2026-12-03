@@ -2,6 +2,19 @@
 
 Here you can see the full list of changes between each release.
 
+## Version 2.0.1
+
+Released December 3rd, 2026
+
+### Fixed
+
+- linux: Fix game windows always starting maximized and ``Remember Window Position`` not restoring their size and position
+- linux: Fix ``Skip Intro`` not working with Proton builds that name the game window after the Steam app (``steam_app_default``)
+- linux: Fix the AppImage having no ``.DirIcon``
+
+**Full Changelog**: [v2.0.0...v2.0.1](https://github.com/sh4nks/d2rloader/compare/v2.0.0...v2.0.1)
+
+
 ## Version 2.0.0
 
 Released November 30th, 2026

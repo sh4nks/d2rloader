@@ -21,6 +21,16 @@
   </provides>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="2.0.1" date="2026-12-03">
+      <description>
+        <p>Fixed</p>
+        <ul>
+          <li>linux: Fix game windows always starting maximized and <code>Remember Window Position</code> not restoring their size and position</li>
+          <li>linux: Fix <code>Skip Intro</code> not working with Proton builds that name the game window after the Steam app (<code>steam_app_default</code>)</li>
+          <li>linux: Fix the AppImage having no <code>.DirIcon</code>, which left it without an icon in file managers</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-11-30">
       <description>
         <p>D2RLoader has been rewritten in C++ with Qt+Kirigami.</p>
