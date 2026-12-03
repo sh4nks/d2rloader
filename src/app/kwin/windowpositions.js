@@ -6,8 +6,16 @@ const service = "com.someblocks.d2rloader";
 const path = "/WindowPositions";
 const iface = "com.someblocks.d2rloader.WindowPositions";
 const gameTitle = "Diablo II: Resurrected";
-// wine names the class of an X11 window after its program.
+// wine names the class of an X11 window after its program. Proton builds that
+// carry Valve's patches name it after the Steam app instead, which umu-run
+// sets to "default": "steam_app_default".
 const gameProgram = "d2r.exe";
+const steamAppPrefix = "steam_app_";
+
+function isGameClass(window) {
+    const name = window.resourceName.toLowerCase();
+    return name === gameProgram || name.startsWith(steamAppPrefix);
+}
 
 // Windows that showed up as the game, by its own title or by its program. A
 // window renamed before it showed up only has the program left.
@@ -32,7 +40,7 @@ function isOnScreen(rect) {
 function isGame(window) {
     const id = window.internalId.toString();
     // KWin numbers windows that share a caption: "Diablo II: Resurrected <2>".
-    if (window.caption.startsWith(gameTitle) || window.resourceName.toLowerCase() === gameProgram) {
+    if (window.caption.startsWith(gameTitle) || isGameClass(window)) {
         games.add(id);
     }
     return games.has(id);

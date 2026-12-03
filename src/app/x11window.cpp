@@ -36,9 +36,19 @@ using Reply = std::unique_ptr<T, Free>;
 const uint32_t PropertyLength = 4096;
 
 /**
- * wine names the class of an X11 window after its program.
+ * wine names the class of an X11 window after its program. Proton builds that
+ * carry Valve's patches name it after the Steam app instead, which umu-run
+ * sets to "default": "steam_app_default".
  */
 const QByteArray GameProgram = "d2r.exe";
+const QByteArray SteamAppPrefix = "steam_app_";
+
+bool isGameClass(const QByteArray &wmClass)
+{
+    return std::ranges::any_of(wmClass.toLower().split('\0'), [](const QByteArray &name) {
+        return name == GameProgram || name.startsWith(SteamAppPrefix);
+    });
+}
 
 xcb_atom_t atom(xcb_connection_t *connection, const char *name)
 {
@@ -82,7 +92,7 @@ X11Window::Click X11Window::click(const QString &title, QPoint position)
     const xcb_atom_t nameAtom = atom(x, "_NET_WM_NAME");
     const QList<xcb_window_t> clients = ids(property(x, root, atom(x, "_NET_CLIENT_LIST")));
     const auto match = std::ranges::find_if(clients, [x, nameAtom, &name](xcb_window_t client) {
-        return property(x, client, nameAtom) == name && property(x, client, XCB_ATOM_WM_CLASS).toLower().split('\0').contains(GameProgram);
+        return property(x, client, nameAtom) == name && isGameClass(property(x, client, XCB_ATOM_WM_CLASS));
     });
     if (match == clients.end()) {
         qCDebug(LOG_GAME) << "no native click into the window" << title << "- no X11 window of the game carries that title";
