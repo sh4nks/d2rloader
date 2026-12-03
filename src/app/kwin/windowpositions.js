@@ -29,13 +29,26 @@ function isOnScreen(rect) {
     });
 }
 
-function restore(window) {
+function isGame(window) {
     const id = window.internalId.toString();
     // KWin numbers windows that share a caption: "Diablo II: Resurrected <2>".
     if (window.caption.startsWith(gameTitle) || window.resourceName.toLowerCase() === gameProgram) {
         games.add(id);
     }
-    if (!games.has(id) || !isWindowed(window)) {
+    return games.has(id);
+}
+
+// The game opens as large as the screen and only then reads its settings.
+// KWin maximizes a window of that size, and a maximized game goes back to
+// being maximized after taking the size it saved.
+function unmaximize(window) {
+    if (isGame(window) && window.normalWindow && window.maximizeMode) {
+        window.setMaximize(false, false);
+    }
+}
+
+function restore(window) {
+    if (!isGame(window) || !isWindowed(window)) {
         return;
     }
     const caption = window.caption;
@@ -105,6 +118,7 @@ workspace.stackingOrder.forEach(window => {
 });
 workspace.windowAdded.connect(window => {
     track(window);
+    unmaximize(window);
     restore(window);
 });
 workspace.windowRemoved.connect(save);
