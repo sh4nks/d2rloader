@@ -2,6 +2,27 @@
 
 Here you can see the full list of changes between each release.
 
+## Version 2.1.0
+
+Unreleased
+
+### Added
+
+- Add option to only allow one instance at a time via ``Run Only One Instance``.
+- linux: Add option ``Skip Intro With Native Clicks Only`` to never skip the intro with a click from inside wine
+
+### Changed
+
+- linux: The application log says why ``Skip Intro`` could not click the game window natively
+
+### Fixed
+
+- linux: Fix the AppImage not starting on distributions with an older glibc or libwayland-client, like Ubuntu 24.04
+- linux: Fix the main window having no title (``WM_NAME``) on X11
+
+**Full Changelog**: [v2.0.1...v2.1.0](https://github.com/sh4nks/d2rloader/compare/v2.0.1...v2.1.0)
+
+
 ## Version 2.0.1
 
 Released December 3rd, 2026
