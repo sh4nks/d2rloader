@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
-      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
-                          http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <include>configfolder.h</include>
 
-  <kcfgfile arg="true"/>
+  <kcfgfile arg="true" />
 
   <group name="Window">
     <entry name="appSize" type="Size">
@@ -31,6 +30,10 @@
     <entry name="closeToTray" type="Bool">
       <label>Whether closing the main window hides it in the system tray instead of quitting.</label>
       <default>false</default>
+    </entry>
+    <entry name="singleInstance" type="Bool">
+      <label>Toggle this if you want to run multiple instances simultaneously.</label>
+      <default>true</default>
     </entry>
   </group>
 
@@ -61,6 +64,10 @@
       <label>Whether the intro videos are skipped by clicking into the game window once it shows up. Only offered on KDE Plasma.</label>
       <default>false</default>
     </entry>
+    <entry name="skipIntroNativeOnly" type="Bool">
+      <label>Whether the intro videos are only skipped by a click sent to the X11 window of the game, and never by one from inside its wineprefix.</label>
+      <default>false</default>
+    </entry>
   </group>
 
   <group name="D2Emu">
@@ -87,10 +94,10 @@
     <entry name="dcloneMode" type="Enum">
       <label>Which Diablo Clone realms to show, in the order the mode selector lists them.</label>
       <choices>
-        <choice name="Softcore"/>
-        <choice name="Hardcore"/>
-        <choice name="SoftcoreLadder"/>
-        <choice name="HardcoreLadder"/>
+        <choice name="Softcore" />
+        <choice name="Hardcore" />
+        <choice name="SoftcoreLadder" />
+        <choice name="HardcoreLadder" />
       </choices>
       <default>SoftcoreLadder</default>
     </entry>
@@ -154,10 +161,10 @@
     <entry name="logLevel" type="Enum">
       <label>Lowest severity that is logged.</label>
       <choices>
-        <choice name="Debug"/>
-        <choice name="Info"/>
-        <choice name="Warn"/>
-        <choice name="Error"/>
+        <choice name="Debug" />
+        <choice name="Info" />
+        <choice name="Warn" />
+        <choice name="Error" />
       </choices>
       <default>Info</default>
     </entry>

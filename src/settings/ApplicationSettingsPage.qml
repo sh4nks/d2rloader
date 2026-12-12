@@ -175,6 +175,18 @@ FormCard.FormCardPage {
                 D2RLoaderConfig.save();
             }
         }
+
+        FormCard.FormDelegateSeparator {}
+
+        FormCard.FormCheckDelegate {
+            text: KI18n.i18nc("@label", "Run Only One Instance")
+            description: KI18n.i18nc("@info:label", "Starting D2RLoader while it is running shows its window instead of starting another one.")
+            checked: D2RLoaderConfig.singleInstance
+            onToggled: {
+                D2RLoaderConfig.singleInstance = checked;
+                D2RLoaderConfig.save();
+            }
+        }
     }
 
     FormCard.FormHeader {
@@ -211,6 +223,22 @@ FormCard.FormCardPage {
             checked: enabled && D2RLoaderConfig.skipIntro
             onToggled: {
                 D2RLoaderConfig.skipIntro = checked;
+                D2RLoaderConfig.save();
+            }
+        }
+
+        FormCard.FormDelegateSeparator {
+            visible: Qt.platform.os === "linux"
+        }
+
+        FormCard.FormCheckDelegate {
+            visible: Qt.platform.os === "linux"
+            enabled: DesktopSession.isPlasma && D2RLoaderConfig.skipIntro
+            text: KI18n.i18nc("@label", "Skip Intro With Native Clicks Only")
+            description: KI18n.i18nc("@info:label", "Leaves the intro playing when the game window cannot be clicked from outside wine, instead of clicking from inside it. The application log says why.")
+            checked: D2RLoaderConfig.skipIntroNativeOnly
+            onToggled: {
+                D2RLoaderConfig.skipIntroNativeOnly = checked;
                 D2RLoaderConfig.save();
             }
         }

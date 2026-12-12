@@ -851,7 +851,7 @@ void LinuxGameLauncher::renameWindow(Profile *profile, qint64 pid, int attemptsL
     process->start();
 }
 
-void LinuxGameLauncher::skipIntro(Profile *profile, qint64 pid, const QString &title, QDeadlineTimer deadline)
+void LinuxGameLauncher::skipIntro(Profile *profile, qint64 pid, const QString &title, QDeadlineTimer deadline, const QString &lastFailure)
 {
     // Stop once the game is gone.
     if (deadline.hasExpired() || ::kill(static_cast<pid_t>(pid), 0) != 0) {
@@ -859,29 +859,45 @@ void LinuxGameLauncher::skipIntro(Profile *profile, qint64 pid, const QString &t
         return;
     }
 
-    const auto next = [this, profile = QPointer(profile), pid, title, deadline] {
-        QTimer::singleShot(SkipIntroInterval, this, [this, profile, pid, title, deadline] {
+    const auto next = [this, profile = QPointer(profile), pid, title, deadline](const QString &failure) {
+        QTimer::singleShot(SkipIntroInterval, this, [this, profile, pid, title, deadline, failure] {
             if (profile) {
-                skipIntro(profile, pid, title, deadline);
+                skipIntro(profile, pid, title, deadline, failure);
             }
         });
     };
 
     // Without the KWin script nothing gives the focus back that a native click takes.
-    switch (m_kwinWindowPositions->isScriptLoaded() ? X11Window::click(title, SkipIntroPosition) : X11Window::Click::NotSent) {
-    case X11Window::Click::SentToInactiveWindow:
-        qCDebug(LOG_GAME) << "skipping the intro of" << title << "with a native click, expecting its window to take the focus";
-        m_kwinWindowPositions->expectFocusSteal(title, QDeadlineTimer(FocusStealWait));
-        break;
-    case X11Window::Click::SentToActiveWindow:
-        qCDebug(LOG_GAME) << "skipping the intro of" << title << "with a native click, its window has the focus";
-        break;
-    case X11Window::Click::NotSent:
-        // A game on the Wayland driver of wine has no X11 window.
-        clickInsideWine(profile, title, SkipIntroPosition, next);
+    const std::expected<X11Window::Click, QString> click = m_kwinWindowPositions->isScriptLoaded()
+        ? X11Window::click(title, SkipIntroPosition)
+        : std::unexpected(QStringLiteral("the KWin script that gives the focus back is not loaded: %1").arg(m_kwinWindowPositions->scriptFailure()));
+    if (click) {
+        if (*click == X11Window::Click::SentToInactiveWindow) {
+            qCDebug(LOG_GAME) << "skipping the intro of" << title << "with a native click, expecting its window to take the focus";
+            m_kwinWindowPositions->expectFocusSteal(title, QDeadlineTimer(FocusStealWait));
+        } else {
+            qCDebug(LOG_GAME) << "skipping the intro of" << title << "with a native click, its window has the focus";
+        }
+        next({});
         return;
     }
-    next();
+
+    const QString &failure = click.error();
+    const bool isNewFailure = failure != lastFailure;
+    if (D2RLoaderConfig::self()->skipIntroNativeOnly()) {
+        if (isNewFailure) {
+            qCWarning(LOG_GAME) << "not skipping the intro of" << title << "- no native click:" << qUtf8Printable(failure)
+                                << "- and clicking from inside wine is turned off";
+        }
+        next(failure);
+        return;
+    }
+    if (isNewFailure) {
+        qCInfo(LOG_GAME) << "no native click to skip the intro of" << title << "-" << qUtf8Printable(failure) << "- clicking with d2rreg inside wine instead";
+    }
+    clickInsideWine(profile, title, SkipIntroPosition, [next, failure] {
+        next(failure);
+    });
 }
 
 void LinuxGameLauncher::clickInsideWine(Profile *profile, const QString &title, QPoint position, const std::function<void()> &next)

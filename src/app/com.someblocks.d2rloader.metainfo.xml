@@ -16,6 +16,12 @@
   </developer>
   <url type="homepage">https://github.com/sh4nks/d2rloader</url>
   <url type="bugtracker">https://github.com/sh4nks/d2rloader/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The accounts, with the terror zones below</caption>
+      <image>https://raw.githubusercontent.com/sh4nks/d2rloader/main/packaging/screenshot.png</image>
+    </screenshot>
+  </screenshots>
   <provides>
     <binary>d2rloader</binary>
   </provides>

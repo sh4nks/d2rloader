@@ -5,6 +5,7 @@
 #include "../core/logging.h"
 
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusReply>
 #include <QDir>
@@ -56,14 +57,17 @@ bool KWinWindowPositions::isSupported()
 KWinWindowPositions::KWinWindowPositions(QObject *parent)
     : QDBusVirtualObject(parent)
 {
-    // The script finds the loader through its name. A second loader cannot
-    // have it and leaves the first one's script alone.
-    QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.registerService(Service) || !bus.registerVirtualObject(ObjectPath, this)) {
-        qCWarning(LOG_GAME) << "window positions are not kept, could not register" << Service << "on the session bus:" << bus.lastError().message();
+    std::expected<void, QString> loaded = registerOnSessionBus();
+    if (loaded) {
+        loaded = loadScript();
+    }
+    if (!loaded) {
+        m_scriptFailure = loaded.error();
+        qCWarning(LOG_GAME) << "window positions are not kept and no native click skips an intro -" << qUtf8Printable(m_scriptFailure);
         return;
     }
-    loadScript();
+    m_scriptLoaded = true;
+    qCInfo(LOG_GAME) << "keeping window positions through the KWin script" << scriptPath();
 }
 
 KWinWindowPositions::~KWinWindowPositions()
@@ -78,20 +82,46 @@ bool KWinWindowPositions::isScriptLoaded() const
     return m_scriptLoaded;
 }
 
+QString KWinWindowPositions::scriptFailure() const
+{
+    return m_scriptFailure;
+}
+
 void KWinWindowPositions::expectFocusSteal(const QString &title, QDeadlineTimer deadline)
 {
     // The script asks with the caption KWin makes of the title.
     m_expectedFocusSteals.insert(title.simplified(), deadline);
 }
 
-void KWinWindowPositions::loadScript()
+std::expected<void, QString> KWinWindowPositions::registerOnSessionBus()
+{
+    // The script finds the loader through its name. A second loader cannot
+    // have it and leaves the first one's script alone.
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        return std::unexpected(QStringLiteral("could not connect to the session bus: %1").arg(bus.lastError().message()));
+    }
+    if (!bus.registerService(Service)) {
+        const QDBusReply<uint> owner = bus.interface()->servicePid(Service);
+        if (owner.isValid()) {
+            return std::unexpected(
+                QStringLiteral("another D2RLoader (pid %1) is running and holds the name %2 on the session bus").arg(QString::number(owner.value()), Service));
+        }
+        return std::unexpected(QStringLiteral("could not take the name %1 on the session bus: %2").arg(Service, bus.lastError().message()));
+    }
+    if (!bus.registerVirtualObject(ObjectPath, this)) {
+        return std::unexpected(QStringLiteral("could not register %1 on the session bus: %2").arg(ObjectPath, bus.lastError().message()));
+    }
+    return {};
+}
+
+std::expected<void, QString> KWinWindowPositions::loadScript()
 {
     QFile script(QStringLiteral(":/kwin/windowpositions.js"));
     QSaveFile file(scriptPath());
     if (!script.open(QIODevice::ReadOnly) || !QDir().mkpath(QFileInfo(scriptPath()).absolutePath()) || !file.open(QIODevice::WriteOnly)
         || file.write(script.readAll()) < 0 || !file.commit()) {
-        qCWarning(LOG_GAME) << "window positions are not kept, could not write" << scriptPath() << ":" << file.errorString();
-        return;
+        return std::unexpected(QStringLiteral("could not write the KWin script to %1: %2").arg(scriptPath(), file.errorString()));
     }
 
     // A script left behind by a loader that did not quit cleanly holds the
@@ -101,19 +131,15 @@ void KWinWindowPositions::loadScript()
 
     const QDBusReply<int> id = bus.call(scriptingCall(QStringLiteral("loadScript"), {scriptPath(), PluginName}));
     if (!id.isValid() || id.value() < 0) {
-        qCWarning(LOG_GAME) << "window positions are not kept, KWin did not load" << scriptPath() << ":" << id.error().message();
-        return;
+        return std::unexpected(QStringLiteral("KWin did not load the script %1: %2").arg(scriptPath(), id.error().message()));
     }
 
     const QString path = ScriptingPath + QStringLiteral("/Script%1").arg(id.value());
     const QDBusMessage reply = bus.call(QDBusMessage::createMethodCall(KWinService, path, ScriptInterface, QStringLiteral("run")));
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        qCWarning(LOG_GAME) << "window positions are not kept, KWin did not run" << scriptPath() << ":" << reply.errorMessage();
-        return;
+        return std::unexpected(QStringLiteral("KWin did not run the script %1: %2").arg(scriptPath(), reply.errorMessage()));
     }
-
-    m_scriptLoaded = true;
-    qCInfo(LOG_GAME) << "keeping window positions through the KWin script" << scriptPath();
+    return {};
 }
 
 QString KWinWindowPositions::introspect(const QString &path) const

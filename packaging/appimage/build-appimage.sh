@@ -50,11 +50,11 @@ cat >"$appdir/apprun-hooks/xdg-data-dirs.sh" <<'EOF'
 export XDG_DATA_DIRS="$APPDIR/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 EOF
 
-# An apprun-hooks directory makes linuxdeploy write a shell AppRun that execs
-# the AppDir-root AppRun.wrapped symlink, so Qt takes the AppDir root as the
-# application directory and never reads usr/bin/qt.conf. Without it nothing
-# under usr/plugins is found and QGuiApplication aborts on the missing
-# platform plugin, so the paths qt.conf would have set are exported here.
+# The program is started through the bundled loader in usr/glibc, which is the
+# executable of the process, so Qt takes that directory as the application
+# directory and never reads usr/bin/qt.conf. Without it nothing under
+# usr/plugins is found and QGuiApplication aborts on the missing platform
+# plugin, so the paths qt.conf would have set are exported here.
 cat >"$appdir/apprun-hooks/qt-paths.sh" <<'EOF'
 export QT_PLUGIN_PATH="$APPDIR/usr/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export QML_IMPORT_PATH="$APPDIR/usr/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
@@ -88,6 +88,59 @@ cat >"$work/qmake" <<EOF
 EOF
 chmod +x "$work/qmake"
 
+# Everything here is built against the C library of the build system, which is
+# newer than the one of most systems the AppImage runs on, so the C library,
+# its loader and the C++ runtime are bundled and the program is started
+# through that loader. They stay out of usr/lib, where linuxdeploy rewrites the
+# RUNPATH of every ELF file, which the loader and libc.so.6 do not survive.
+binary=$appdir/usr/bin/d2rloader
+resolve() {
+    ldd "$binary" | awk -v lib="$1" '$1 == lib { print $3 }'
+}
+glibc=$appdir/usr/glibc
+loader=$(ldd "$binary" | awk '$1 ~ /\/ld-linux/ { print $1 }')
+libc_dir=$(dirname "$(resolve libc.so.6)")
+glibc_libs=(
+    libanl.so.1
+    libc.so.6
+    libdl.so.2
+    libm.so.6
+    libmvec.so.1
+    libnss_compat.so.2
+    libnss_db.so.2
+    libnss_dns.so.2
+    libnss_files.so.2
+    libnss_hesiod.so.2
+    libpthread.so.0
+    libresolv.so.2
+    librt.so.1
+    libutil.so.1
+)
+install -Dm755 "$loader" "$glibc/$(basename "$loader")"
+for lib in "${glibc_libs[@]}"; do
+    install -Dm755 "$libc_dir/$lib" "$glibc/$lib"
+done
+for lib in libstdc++.so.6 libgcc_s.so.1; do
+    install -Dm755 "$(resolve "$lib")" "$glibc/$lib"
+done
+# The kernel names a process after the file it executed, which would be the
+# loader in process lists and system monitors.
+ln -s "$(basename "$loader")" "$glibc/d2rloader"
+
+# linuxdeploy leaves libwayland-client to the host, but KGuiAddons needs
+# wl_display_create_queue_with_name from 1.23 and is bound at load time, so the
+# program would not start on Ubuntu 24.04 (1.22) or older, X11 included.
+install -Dm755 "$(resolve libwayland-client.so.0)" "$appdir/usr/lib/libwayland-client.so.0"
+
+# --library-path instead of LD_LIBRARY_PATH keeps the bundled C library out of
+# the environment of the games and other programs the loader starts.
+cat >"$work/AppRun" <<'EOF'
+#!/bin/sh
+appdir=$(dirname "$(readlink -f "$0")")
+exec "$appdir/usr/glibc/d2rloader" --library-path "$appdir/usr/glibc" "$appdir/usr/bin/d2rloader" "$@"
+EOF
+chmod +x "$work/AppRun"
+
 version=$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "$work/build/CMakeCache.txt")
 
 export APPIMAGE_EXTRACT_AND_RUN=1
@@ -108,6 +161,7 @@ export LDAI_UPDATE_INFORMATION="gh-releases-zsync|sh4nks|d2rloader|latest|D2RLoa
 "$tools/linuxdeploy-x86_64.AppImage" \
     --appdir "$appdir" \
     --desktop-file "$appdir/usr/share/applications/com.someblocks.d2rloader.desktop" \
+    --custom-apprun "$work/AppRun" \
     --deploy-deps-only "$appdir/usr/plugins/kf6" \
     --deploy-deps-only "$appdir/usr/plugins/kiconthemes6" \
     --deploy-deps-only "$appdir/usr/plugins/styles" \

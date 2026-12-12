@@ -152,6 +152,8 @@ $ d2rloader --minimized --sequence "MF Team"   # the same but minimized
 - ``--minimized`` hides the window in the system tray when _Close to System Tray_ is enabled, and minimizes it otherwise.
 - When D2RLoader is running already, ``--launch`` and ``--sequence`` are passed on to it and no second window opens.
   The accounts are started after those of a launch sequence that is still running.
+- Starting D2RLoader without them while it is running shows the window of the running one,
+  unless _Run Only One Instance_ is disabled in the settings.
 
 
 ## Game Performance Improvements

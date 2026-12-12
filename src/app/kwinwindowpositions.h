@@ -4,6 +4,8 @@
 #include <QDeadlineTimer>
 #include <QHash>
 
+#include <expected>
+
 /**
  * Keeps the game windows of accounts where they were when their game last
  * closed, on KDE Plasma. A KWin script moves each game window once it carries
@@ -33,6 +35,12 @@ public:
     bool isScriptLoaded() const;
 
     /**
+     * Why the script does not run in KWin, worded for the log. Empty while it
+     * is loaded.
+     */
+    QString scriptFailure() const;
+
+    /**
      * The window titled \a title was clicked to skip its intro and takes the
      * focus for it. When it does so before \a deadline, the script hands the
      * focus back to the window that had it.
@@ -43,8 +51,10 @@ public:
     bool handleMessage(const QDBusMessage &message, const QDBusConnection &connection) override;
 
 private:
-    void loadScript();
+    std::expected<void, QString> registerOnSessionBus();
+    std::expected<void, QString> loadScript();
 
     bool m_scriptLoaded = false;
+    QString m_scriptFailure;
     QHash<QString, QDeadlineTimer> m_expectedFocusSteals;
 };

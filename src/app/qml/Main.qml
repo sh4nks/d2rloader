@@ -22,7 +22,9 @@ Kirigami.ApplicationWindow {
     visible: !startMinimized
     width: D2RLoaderConfig.appSize.width
     height: D2RLoaderConfig.appSize.height
-    // title: `${Application.name}`
+    // Without a title Qt still shows the display name, but leaves WM_NAME
+    // empty on X11, and tools that look windows up by it do not find this one.
+    title: Application.displayName
 
     // a resize fires per pixel, so the size is written once the drag has settled
     onWidthChanged: saveSizeTimer.restart()

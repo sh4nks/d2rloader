@@ -1,7 +1,7 @@
 #include "x11window.h"
-#include "../core/logging.h"
 
 #include <QList>
+#include <QStringList>
 
 #include <xcb/xcb.h>
 
@@ -76,15 +76,42 @@ QList<uint32_t> ids(const QByteArray &property)
     std::copy_n(property.constData(), list.size() * qsizetype(sizeof(uint32_t)), reinterpret_cast<char *>(list.data()));
     return list;
 }
+
+/**
+ * Why none of \a clients is the game window titled \a title, going by the
+ * windows that come closest to it.
+ */
+QString missingWindow(xcb_connection_t *connection, const QList<xcb_window_t> &clients, xcb_atom_t nameAtom, const QByteArray &title)
+{
+    const QString separator = QStringLiteral("\", \"");
+    QStringList classesWithTitle;
+    QStringList gameTitles;
+    for (const xcb_window_t client : clients) {
+        const QByteArray clientTitle = property(connection, client, nameAtom);
+        const QByteArray wmClass = property(connection, client, XCB_ATOM_WM_CLASS);
+        if (clientTitle == title) {
+            classesWithTitle << QString::fromLatin1(wmClass).split(QLatin1Char('\0'), Qt::SkipEmptyParts).join(u'/');
+        } else if (isGameClass(wmClass)) {
+            gameTitles << QString::fromUtf8(clientTitle);
+        }
+    }
+    if (!classesWithTitle.isEmpty()) {
+        return QStringLiteral("the X11 window with that title is not recognized as the game by its class \"%1\"").arg(classesWithTitle.join(separator));
+    }
+    if (!gameTitles.isEmpty()) {
+        return QStringLiteral("the X11 windows of the game are titled \"%1\"").arg(gameTitles.join(separator));
+    }
+    return QStringLiteral("none of the %1 X11 windows belongs to the game, which has no X11 window on the Wayland driver of wine").arg(clients.size());
+}
 }
 
-X11Window::Click X11Window::click(const QString &title, QPoint position)
+std::expected<X11Window::Click, QString> X11Window::click(const QString &title, QPoint position)
 {
     const std::unique_ptr<xcb_connection_t, Disconnect> connection(xcb_connect(nullptr, nullptr));
     xcb_connection_t *x = connection.get();
-    if (xcb_connection_has_error(x)) {
-        qCDebug(LOG_GAME) << "no native click into the window" << title << "- there is no X11 display to connect to";
-        return Click::NotSent;
+    if (const int error = xcb_connection_has_error(x)) {
+        return std::unexpected(
+            QStringLiteral("could not connect to the X11 display \"%1\" (xcb error %2)").arg(qEnvironmentVariable("DISPLAY"), QString::number(error)));
     }
     const xcb_window_t root = xcb_setup_roots_iterator(xcb_get_setup(x)).data->root;
 
@@ -95,15 +122,13 @@ X11Window::Click X11Window::click(const QString &title, QPoint position)
         return property(x, client, nameAtom) == name && isGameClass(property(x, client, XCB_ATOM_WM_CLASS));
     });
     if (match == clients.end()) {
-        qCDebug(LOG_GAME) << "no native click into the window" << title << "- no X11 window of the game carries that title";
-        return Click::NotSent;
+        return std::unexpected(missingWindow(x, clients, nameAtom, name));
     }
     const xcb_window_t window = *match;
 
     // wine looks for the clicked window where it is on the screen, and a minimized one is not there.
     if (ids(property(x, window, atom(x, "_NET_WM_STATE"))).contains(atom(x, "_NET_WM_STATE_HIDDEN"))) {
-        qCDebug(LOG_GAME) << "no native click into the window" << title << "- it is minimized";
-        return Click::NotSent;
+        return std::unexpected(QStringLiteral("its X11 window is minimized"));
     }
 
     // wine works out which of its windows is clicked from the position on the root window.
@@ -112,8 +137,7 @@ X11Window::Click X11Window::click(const QString &title, QPoint position)
                                         xcb_translate_coordinates(x, window, root, static_cast<int16_t>(position.x()), static_cast<int16_t>(position.y())),
                                         nullptr));
     if (!onRoot) {
-        qCDebug(LOG_GAME) << "no native click into the window" << title << "- it is gone";
-        return Click::NotSent;
+        return std::unexpected(QStringLiteral("its X11 window closed before the click was sent"));
     }
     const bool active = ids(property(x, root, atom(x, "_NET_ACTIVE_WINDOW"))).value(0) == window;
 

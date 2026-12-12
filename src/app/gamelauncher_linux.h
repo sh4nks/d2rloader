@@ -68,10 +68,12 @@ private:
      * every few seconds, until \a deadline or until the game is gone, which
      * skips the intro videos and the title screen. The click is sent to the
      * X11 window of the game from outside its wineprefix, and KWin gives the
-     * focus back that the window takes for it. A game without an X11 window
-     * is clicked from inside its wineprefix.
+     * focus back that the window takes for it. A game that cannot be clicked
+     * that way is clicked from inside its wineprefix, unless only native
+     * clicks are wanted. \a lastFailure is why the click before this one was
+     * not a native one, so that each reason is logged once.
      */
-    void skipIntro(Profile *profile, qint64 pid, const QString &title, QDeadlineTimer deadline);
+    void skipIntro(Profile *profile, qint64 pid, const QString &title, QDeadlineTimer deadline, const QString &lastFailure = {});
 
     /**
      * Clicks at \a position inside the window titled \a title with
