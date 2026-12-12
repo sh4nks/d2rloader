@@ -27,13 +27,31 @@
   </provides>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="2.0.2" date="2026-12-15">
+      <description>
+        <p>Added</p>
+        <ul>
+          <li>Add option to only allow one instance at a time via <code>Run Only One Instance</code>.</li>
+          <li>linux: Add option <code>Skip Intro With Native Clicks Only</code> to never skip the intro with a click from inside wine</li>
+        </ul>
+        <p>Changed</p>
+        <ul>
+          <li>linux: The application log says why <code>Skip Intro</code> could not click the game window natively</li>
+        </ul>
+        <p>Fixed</p>
+        <ul>
+          <li>linux: Fix the AppImage not starting on distributions with an older glibc or libwayland-client, like Ubuntu 24.04</li>
+          <li>linux: Fix the main window having no title (<code>WM_NAME</code>) on X11</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.0.1" date="2026-12-03">
       <description>
         <p>Fixed</p>
         <ul>
           <li>linux: Fix game windows always starting maximized and <code>Remember Window Position</code> not restoring their size and position</li>
           <li>linux: Fix <code>Skip Intro</code> not working with Proton builds that name the game window after the Steam app (<code>steam_app_default</code>)</li>
-          <li>linux: Fix the AppImage having no <code>.DirIcon</code>, which left it without an icon in file managers</li>
+          <li>linux: Fix the AppImage having no <code>.DirIcon</code></li>
         </ul>
       </description>
     </release>

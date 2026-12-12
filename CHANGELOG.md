@@ -2,9 +2,9 @@
 
 Here you can see the full list of changes between each release.
 
-## Version 2.1.0
+## Version 2.0.2
 
-Unreleased
+Released December 15th, 2026
 
 ### Added
 
@@ -20,7 +20,7 @@ Unreleased
 - linux: Fix the AppImage not starting on distributions with an older glibc or libwayland-client, like Ubuntu 24.04
 - linux: Fix the main window having no title (``WM_NAME``) on X11
 
-**Full Changelog**: [v2.0.1...v2.1.0](https://github.com/sh4nks/d2rloader/compare/v2.0.1...v2.1.0)
+**Full Changelog**: [v2.0.1...v2.0.2](https://github.com/sh4nks/d2rloader/compare/v2.0.1...v2.0.2)
 
 
 ## Version 2.0.1
